@@ -1,96 +1,134 @@
-Wireless Dataset Analyzer
+# Wireless Dataset Analyzer
 
-A Python pipeline for cleaning, validating, and analyzing WiGLE wireless network exports. This project combines data engineering fundamentals with my interest in wardriving.
+[![Tests](https://github.com/Afonso-git/WirelessDatasetAnalyzer/actions/workflows/tests.yml/badge.svg)](https://github.com/Afonso-git/WirelessDatasetAnalyzer/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.10%E2%80%933.14-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-Features
+A Python command-line pipeline that cleans, validates and analyses [WiGLE](https://wigle.net) wardriving exports, and produces an aggregate JSON report and charts.
+It combines data-engineering basics (ingestion, validation, deduplication, profiling) with my interest in wardriving, and it is built to be **privacy-conscious**: it never exports MAC addresses, SSIDs or exact coordinates.
 
-Reads CSV and gzip-compressed CSV (.csv.gz) files.
+## Example
 
-Detects common delimiters and handles UTF-8 BOM and WiGLE metadata rows.
+The repository ships a synthetic export ([`examples/sample_wigle.csv.gz`](examples/sample_wigle.csv.gz), 1,506 rows made by [`examples/generate_sample.py`](examples/generate_sample.py), no real data). Running the analyzer on it:
 
-Validates network identifiers, row structure, numeric fields, and geographic coordinates.
+```text
+$ wireless-analyzer --input examples/sample_wigle.csv.gz --output examples/sample-report
+Analysis complete: 1500 accepted, 6 rejected, 2 duplicates.
+Aggregate report: examples/sample-report/report.json
+Charts generated: 4
+```
 
-Detects exact duplicate records.
+| Signal strength | Authentication modes |
+|---|---|
+| ![Signal strength](examples/sample-report/signal_strength.png) | ![Authentication modes](examples/sample-report/authentication_modes.png) |
+| **Channels** | **Coarse geographic density** |
+| ![Channels](examples/sample-report/channels.png) | ![Geographic density](examples/sample-report/geographic_density.png) |
 
-Generates an aggregate JSON report and up to four charts covering signal strength, authentication modes, channels, and geographic density.
+Excerpt of [`report.json`](examples/sample-report/report.json):
 
-Includes automated tests using synthetic datasets.
+```json
+{
+  "input_rows": 1506,
+  "accepted_rows": 1500,
+  "rejected_rows": 6,
+  "rejection_counts": {
+    "duplicate_record": 2,
+    "invalid_coordinate": 1,
+    "invalid_numeric_value": 1,
+    "missing_network_identifier": 1,
+    "wrong_column_count": 1
+  },
+  "valid_coordinate_rows": 1500
+}
+```
 
-Privacy
+## Features
 
-All processing is local. The application does not upload data, send telemetry, or call external services. It does not export cleaned row-level records.
+- Reads CSV and gzip-compressed CSV (`.csv.gz`).
+- Detects the delimiter (`,` `;` tab `|`), and handles a UTF-8 BOM and the WiGLE metadata row.
+- Validates the schema (a MAC/BSSID column is required; latitude and longitude come as a pair), numeric fields and coordinate ranges.
+- Counts and drops exact duplicate rows, keeping the first one.
+- Profiles every column (filled and missing values) and summarises numeric fields (count, min, max, mean, median).
+- Draws up to four charts: signal strength, authentication modes, channels and a coarse geographic heatmap.
 
-Reports and geographic heatmaps can still reveal sensitive information. Keep raw datasets and generated outputs private, and review any files before sharing them. The project does not include real WiGLE exports.
+## Install
 
-Requirements and installation
+Requires Python 3.10 or newer.
 
-Python 3.10 or newer
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+python -m pip install -e .
+```
 
-Matplotlib
+## Usage
 
-Create a virtual environment and install the project from the repository root:
+```bash
+wireless-analyzer --input path/to/export.csv.gz --output output
+# or
+python -m wireless_analyzer --input path/to/export.csv.gz
+```
 
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e .
+`--output` defaults to `./output`. The exit code is `0` on success and `2` when the input cannot be read or has no usable schema.
 
-Usage
+### Output
 
-Pass a WiGLE CSV or .csv.gz file to the command-line interface:
+| File | Contents |
+|---|---|
+| `report.json` | Row counts, rejection reasons, column completeness, numeric summaries, list of charts |
+| `signal_strength.png` | RSSI distribution |
+| `authentication_modes.png` | Most common authentication modes |
+| `channels.png` | Observations per channel |
+| `geographic_density.png` | Density heatmap on a coarse grid (only when coordinates exist) |
 
-.\.venv\Scripts\wireless-analyzer.exe --input "C:\path\to\export.csv.gz" --output output
+Re-running into the same folder removes charts that no longer apply.
 
-The default output directory is output. The command reports accepted, rejected, and duplicate record counts, along with the generated report and charts.
+## Validation rules
 
-Output
+| Rule | Rejection reason |
+|---|---|
+| Row has a different number of fields than the header | `wrong_column_count` |
+| MAC/BSSID is blank | `missing_network_identifier` |
+| A known numeric column (Channel, Frequency, RSSI, AltitudeMeters, AccuracyMeters) is not a finite number | `invalid_numeric_value` |
+| Only one of latitude/longitude is present | `incomplete_coordinate_pair` |
+| Latitude outside ±90 or longitude outside ±180 | `invalid_coordinate` |
+| Exact copy of an earlier row | `duplicate_record` |
 
-The pipeline generates report.json, containing aggregate counts, column completeness statistics, exclusion reasons, numeric summaries, and generated chart filenames.
+Rows with both coordinates blank are kept. A CSV that cannot be parsed at all (bad quoting, no header) stops the run instead of being counted as rejected rows.
 
-Available charts:
+## Privacy
 
-signal_strength.png — RSSI distribution.
+All processing is local: no uploads, telemetry or external calls. The report holds aggregates only, never row-level records.
+The heatmap uses coarse bins (at least 0.025°, about 2.8 km of latitude), which lowers precision but does not guarantee anonymity, so keep raw exports and outputs private and review them before sharing.
 
-authentication_modes.png — authentication categories.
+## Development
 
-channels.png — observations by channel.
+```bash
+python -m pip install -e ".[dev]"
+ruff check src tests examples      # lint
+mypy                               # strict type check
+coverage run -m unittest discover -s tests && coverage report
+```
 
-geographic_density.png — geographic density heatmap when usable coordinates are available.
+GitHub Actions runs lint, `mypy --strict`, and the tests with coverage (minimum 90%) on Python 3.10 and 3.14, and runs the analyzer on the example file.
 
-The heatmap uses coarse geographic bins. This reduces coordinate precision but does not guarantee anonymity.
+### Project structure
 
-Validation
+```text
+src/wireless_analyzer/
+  ingest.py       CSV/gzip parsing, delimiter and metadata detection
+  validation.py   schema checks, row validation, deduplication, profiling
+  reports.py      report.json and charts
+  pipeline.py     ingest -> validate -> report
+  cli.py          command-line interface
+examples/         synthetic export, its generator and its report
+tests/            unittest suite with synthetic data
+```
 
-The pipeline rejects invalid schemas, missing network identifiers, malformed rows, invalid coordinate pairs, and invalid nonblank numeric values in recognized fields. Records without coordinates are retained when both coordinate fields are blank.
+## Limitations
 
-Exact duplicate rows are counted and excluded, keeping the first occurrence. Structural CSV parsing errors stop the run rather than being treated as ordinary rejected records.
+The whole file is kept in memory, which suits exports of up to a few hundred thousand rows. The analyzer does not geocode, publish or store data in a database.
 
-Tests
+## License
 
-Run the test suite with:
-
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-
-Tests use temporary synthetic CSV and gzip data. GitHub Actions automatically runs the test suite on Python 3.10 and 3.14.
-
-Project structure
-
-src/wireless_analyzer/ingest.py — input parsing.
-
-src/wireless_analyzer/validation.py — validation and duplicate detection.
-
-src/wireless_analyzer/reports.py — reports and charts.
-
-src/wireless_analyzer/pipeline.py — pipeline orchestration.
-
-src/wireless_analyzer/cli.py — command-line interface.
-
-tests/ — automated tests.
-
-Limitations and future work
-
-The pipeline keeps parsed records in memory and is intended for modest datasets. It does not geocode, publish, or store data in a database.
-
-Potential next steps include PostgreSQL/PostGIS integration and an interactive map using FastAPI and Leaflet.
-
-License
-
-MIT. See LICENSE.
+MIT, see [LICENSE](LICENSE).

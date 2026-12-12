@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from wireless_analyzer import __version__
 from wireless_analyzer.ingest import DatasetError
 from wireless_analyzer.pipeline import run_pipeline
 from wireless_analyzer.validation import SchemaError
@@ -24,6 +25,11 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         type=Path,
         help="Input CSV or gzip-compressed CSV file.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
     )
     parser.add_argument(
         "--output",

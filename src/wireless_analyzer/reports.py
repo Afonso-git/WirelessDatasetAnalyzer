@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import math
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from statistics import mean, median
-from typing import Callable
 
 import matplotlib
 
@@ -113,7 +113,7 @@ def _make_charts(
             common = counts.most_common(12)
 
             def draw_auth() -> None:
-                labels, frequencies = zip(*common)
+                labels, frequencies = zip(*common, strict=True)
                 plt.barh(list(reversed(labels)), list(reversed(frequencies)), color="#2A9D8F")
                 plt.title("Most common authentication modes")
                 plt.xlabel("Observations")
@@ -133,7 +133,7 @@ def _make_charts(
             common = sorted(counts.items(), key=lambda item: float(item[0]))
 
             def draw_channels() -> None:
-                labels, frequencies = zip(*common)
+                labels, frequencies = zip(*common, strict=True)
                 plt.bar(labels, frequencies, color="#E76F51")
                 plt.title("Observations by channel")
                 plt.xlabel("Channel")
@@ -157,7 +157,7 @@ def _make_charts(
                 points.append((lat, lon))
         if points:
             def draw_geography() -> None:
-                latitudes, longitudes = zip(*points)
+                latitudes, longitudes = zip(*points, strict=True)
                 latitude_step = max(
                     COARSE_COORDINATE_BIN_DEGREES,
                     (max(latitudes) - min(latitudes))
