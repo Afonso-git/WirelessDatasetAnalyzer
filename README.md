@@ -9,36 +9,52 @@ It combines data-engineering basics (ingestion, validation, deduplication, profi
 
 ## Example
 
-The repository ships a synthetic export ([`examples/sample_wigle.csv.gz`](examples/sample_wigle.csv.gz), 1,506 rows made by [`examples/generate_sample.py`](examples/generate_sample.py), no real data). Running the analyzer on it:
+The repository ships a synthetic export ([`examples/sample_wigle.csv.gz`](examples/sample_wigle.csv.gz), 1,507 rows made by [`examples/generate_sample.py`](examples/generate_sample.py), no real data). Running the analyzer on it:
 
 ```text
 $ wireless-analyzer --input examples/sample_wigle.csv.gz --output examples/sample-report
-Analysis complete: 1500 accepted, 6 rejected, 2 duplicates.
+Analysis complete: 1500 accepted, 7 rejected, 2 duplicates.
 Aggregate report: examples/sample-report/report.json
 Charts generated: 4
 ```
 
-| Signal strength | Authentication modes |
+| Wi-Fi security (unique networks) | Wi-Fi channels by band |
 |---|---|
-| ![Signal strength](examples/sample-report/signal_strength.png) | ![Authentication modes](examples/sample-report/authentication_modes.png) |
-| **Channels** | **Coarse geographic density** |
-| ![Channels](examples/sample-report/channels.png) | ![Geographic density](examples/sample-report/geographic_density.png) |
+| ![Wi-Fi security](examples/sample-report/wifi_security.png) | ![Channels](examples/sample-report/channels.png) |
+| **Wi-Fi signal strength** | **Coarse geographic density** |
+| ![Signal strength](examples/sample-report/signal_strength.png) | ![Geographic density](examples/sample-report/geographic_density.png) |
 
 Excerpt of [`report.json`](examples/sample-report/report.json):
 
 ```json
 {
-  "input_rows": 1506,
+  "input_rows": 1507,
   "accepted_rows": 1500,
-  "rejected_rows": 6,
-  "rejection_counts": {
-    "duplicate_record": 2,
-    "invalid_coordinate": 1,
-    "invalid_numeric_value": 1,
-    "missing_network_identifier": 1,
-    "wrong_column_count": 1
+  "rejected_rows": 7,
+  "unique_networks": {
+    "by_type": {
+      "BLE": 35,
+      "BT": 12,
+      "GSM": 3,
+      "LTE": 13,
+      "WIFI": 344
+    },
+    "mean_observations_per_network": 3.69,
+    "total": 407
   },
-  "valid_coordinate_rows": 1500
+  "wifi_security": {
+    "Enterprise": 30,
+    "Open": 40,
+    "WEP": 8,
+    "WPA2": 216,
+    "WPA2/WPA3": 28,
+    "WPA3": 22
+  },
+  "wifi_bands": {
+    "2.4 GHz": 188,
+    "5 GHz": 140,
+    "6 GHz": 16
+  }
 }
 ```
 
@@ -47,9 +63,12 @@ Excerpt of [`report.json`](examples/sample-report/report.json):
 - Reads CSV and gzip-compressed CSV (`.csv.gz`).
 - Detects the delimiter (`,` `;` tab `|`), and handles a UTF-8 BOM and the WiGLE metadata row.
 - Validates the schema (a MAC/BSSID column is required; latitude and longitude come as a pair), numeric fields and coordinate ranges.
+- Checks that Wi-Fi BSSIDs are real MAC addresses (cell-tower and Bluetooth identifiers follow other formats and are left alone).
 - Counts and drops exact duplicate rows, keeping the first one.
+- Counts **unique networks** per record type (Wi-Fi, BLE, Bluetooth, LTE, GSM) and the average number of observations per network.
+- Groups Wi-Fi networks by **security** (Open, WEP, WPA, WPA2, WPA2/WPA3, WPA3, Enterprise) from WiGLE capability strings such as `[WPA2-PSK-CCMP][ESS]`, and by **band** (2.4, 5 and 6 GHz) from the frequency.
 - Profiles every column (filled and missing values) and summarises numeric fields (count, min, max, mean, median).
-- Draws up to four charts: signal strength, authentication modes, channels and a coarse geographic heatmap.
+- Draws up to four charts: Wi-Fi security, Wi-Fi channels by band, Wi-Fi signal strength and a coarse geographic heatmap.
 
 ## Install
 
@@ -75,10 +94,10 @@ python -m wireless_analyzer --input path/to/export.csv.gz
 
 | File | Contents |
 |---|---|
-| `report.json` | Row counts, rejection reasons, column completeness, numeric summaries, list of charts |
-| `signal_strength.png` | RSSI distribution |
-| `authentication_modes.png` | Most common authentication modes |
-| `channels.png` | Observations per channel |
+| `report.json` | Row counts, rejection reasons, column completeness, numeric summaries, record types, unique networks, Wi-Fi security and bands, list of charts |
+| `wifi_security.png` | Unique Wi-Fi networks per security category |
+| `channels.png` | Wi-Fi observations per channel, coloured by band |
+| `signal_strength.png` | Wi-Fi RSSI distribution |
 | `geographic_density.png` | Density heatmap on a coarse grid (only when coordinates exist) |
 
 Re-running into the same folder removes charts that no longer apply.
@@ -89,6 +108,7 @@ Re-running into the same folder removes charts that no longer apply.
 |---|---|
 | Row has a different number of fields than the header | `wrong_column_count` |
 | MAC/BSSID is blank | `missing_network_identifier` |
+| A Wi-Fi row's BSSID is not six hex pairs (`aa:bb:cc:dd:ee:ff` or with `-`) | `invalid_mac_address` |
 | A known numeric column (Channel, Frequency, RSSI, AltitudeMeters, AccuracyMeters) is not a finite number | `invalid_numeric_value` |
 | Only one of latitude/longitude is present | `incomplete_coordinate_pair` |
 | Latitude outside ±90 or longitude outside ±180 | `invalid_coordinate` |
@@ -118,6 +138,7 @@ GitHub Actions runs lint, `mypy --strict`, and the tests with coverage (minimum 
 src/wireless_analyzer/
   ingest.py       CSV/gzip parsing, delimiter and metadata detection
   validation.py   schema checks, row validation, deduplication, profiling
+  wifi.py         MAC format, security categories, frequency bands
   reports.py      report.json and charts
   pipeline.py     ingest -> validate -> report
   cli.py          command-line interface
@@ -128,6 +149,7 @@ tests/            unittest suite with synthetic data
 ## Limitations
 
 The whole file is kept in memory, which suits exports of up to a few hundred thousand rows. The analyzer does not geocode, publish or store data in a database.
+Unique networks are counted by BSSID; when one network appears with different settings, its last observation decides its security and band. Exports without a `Type` column are treated as Wi-Fi only, as in older WiGLE versions.
 
 ## License
 

@@ -2,7 +2,7 @@
   "accepted_rows": 1500,
   "charts": [
     "signal_strength.png",
-    "authentication_modes.png",
+    "wifi_security.png",
     "channels.png",
     "geographic_density.png"
   ],
@@ -10,72 +10,72 @@
     {
       "missing_values": 1,
       "name": "MAC",
-      "non_empty_values": 1505
+      "non_empty_values": 1506
     },
     {
       "missing_values": 97,
       "name": "SSID",
-      "non_empty_values": 1409
+      "non_empty_values": 1410
     },
     {
       "missing_values": 0,
       "name": "AuthMode",
-      "non_empty_values": 1506
+      "non_empty_values": 1507
     },
     {
       "missing_values": 0,
       "name": "FirstSeen",
-      "non_empty_values": 1506
+      "non_empty_values": 1507
     },
     {
       "missing_values": 0,
       "name": "Channel",
-      "non_empty_values": 1506
+      "non_empty_values": 1507
     },
     {
       "missing_values": 211,
       "name": "Frequency",
-      "non_empty_values": 1295
+      "non_empty_values": 1296
     },
     {
       "missing_values": 1,
       "name": "RSSI",
-      "non_empty_values": 1505
+      "non_empty_values": 1506
     },
     {
       "missing_values": 1,
       "name": "CurrentLatitude",
-      "non_empty_values": 1505
+      "non_empty_values": 1506
     },
     {
       "missing_values": 1,
       "name": "CurrentLongitude",
-      "non_empty_values": 1505
+      "non_empty_values": 1506
     },
     {
       "missing_values": 1,
       "name": "AltitudeMeters",
-      "non_empty_values": 1505
+      "non_empty_values": 1506
     },
     {
       "missing_values": 1,
       "name": "AccuracyMeters",
-      "non_empty_values": 1505
+      "non_empty_values": 1506
     },
     {
-      "missing_values": 1506,
+      "missing_values": 1507,
       "name": "RCOIs",
       "non_empty_values": 0
     },
     {
-      "missing_values": 1506,
+      "missing_values": 1507,
       "name": "MfgrId",
       "non_empty_values": 0
     },
     {
       "missing_values": 1,
       "name": "Type",
-      "non_empty_values": 1505
+      "non_empty_values": 1506
     }
   ],
   "columns": [
@@ -95,7 +95,7 @@
     "Type"
   ],
   "duplicate_rows": 2,
-  "input_rows": 1506,
+  "input_rows": 1507,
   "malformed_rows": 1,
   "numeric_summaries": {
     "AccuracyMeters": {
@@ -134,14 +134,46 @@
       "min": -95.0
     }
   },
-  "rejected_rows": 6,
+  "record_types": {
+    "BLE": 115,
+    "BT": 44,
+    "GSM": 5,
+    "LTE": 45,
+    "WIFI": 1291
+  },
+  "rejected_rows": 7,
   "rejection_counts": {
     "duplicate_record": 2,
     "invalid_coordinate": 1,
+    "invalid_mac_address": 1,
     "invalid_numeric_value": 1,
     "missing_network_identifier": 1,
     "wrong_column_count": 1
   },
+  "unique_networks": {
+    "by_type": {
+      "BLE": 35,
+      "BT": 12,
+      "GSM": 3,
+      "LTE": 13,
+      "WIFI": 344
+    },
+    "mean_observations_per_network": 3.69,
+    "total": 407
+  },
   "valid_coordinate_rows": 1500,
+  "wifi_bands": {
+    "2.4 GHz": 188,
+    "5 GHz": 140,
+    "6 GHz": 16
+  },
+  "wifi_security": {
+    "Enterprise": 30,
+    "Open": 40,
+    "WEP": 8,
+    "WPA2": 216,
+    "WPA2/WPA3": 28,
+    "WPA3": 22
+  },
   "wigle_metadata_row_present": true
 }
