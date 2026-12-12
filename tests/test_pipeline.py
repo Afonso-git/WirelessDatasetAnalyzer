@@ -393,5 +393,40 @@ class OutputTests(unittest.TestCase):
             self.assertTrue((output_dir / "signal_strength.png").exists())
 
 
+class StreamingTests(unittest.TestCase):
+    def test_streaming_pipeline_matches_in_memory_report(self) -> None:
+        from wireless_analyzer.reports import write_outputs
+        from wireless_analyzer.validation import profile_dataset
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "export.csv.gz"
+            other = VALID_ROW.copy()
+            other[0] = "00:11:22:33:44:66"
+            other[5] = "-80"
+            broken = VALID_ROW.copy()
+            broken[6] = "95"
+            write_wigle_csv(source, [VALID_ROW, other, VALID_ROW, broken], compressed=True)
+
+            streamed = run_pipeline(source, root / "streamed")
+            dataset = parse_csv(source)
+            in_memory = write_outputs(
+                dataset, profile_dataset(dataset), clean_dataset(dataset), root / "memory"
+            )
+
+        self.assertEqual(streamed, in_memory)
+        self.assertEqual(streamed["accepted_rows"], 2)
+        self.assertEqual(streamed["duplicate_rows"], 1)
+
+    def test_read_error_mid_file_is_a_dataset_error(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "broken.csv"
+            source.write_text(
+                "MAC,RSSI\n00:11:22:33:44:55,-50\n\"unterminated,-60\n", encoding="utf-8"
+            )
+            with self.assertRaises(DatasetError):
+                run_pipeline(source, Path(temporary) / "out")
+
+
 if __name__ == "__main__":
     unittest.main()
