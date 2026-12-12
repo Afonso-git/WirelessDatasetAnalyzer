@@ -15,6 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
+from wireless_analyzer.html_report import write_html_report
 from wireless_analyzer.ingest import Dataset
 from wireless_analyzer.validation import (
     NUMERIC_COLUMNS,
@@ -350,4 +351,5 @@ def write_outputs(
         json.dumps(report, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+    write_html_report(report, output_dir)
     return report
