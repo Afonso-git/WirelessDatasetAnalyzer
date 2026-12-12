@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections import Counter
 from dataclasses import dataclass
@@ -71,27 +72,41 @@ def validate_schema(columns: list[str]) -> tuple[str, tuple[str, str] | None]:
     return identifier_column, coordinates
 
 
+class ColumnProfiler:
+    """Counts filled and missing values per column, one row at a time."""
+
+    def __init__(self, columns: list[str]) -> None:
+        self.columns = columns
+        self.rows = 0
+        self._filled = [0] * len(columns)
+
+    def add(self, values: list[str]) -> None:
+        self.rows += 1
+        for index, value in enumerate(values[: len(self.columns)]):
+            if value.strip().casefold() not in MISSING_VALUES:
+                self._filled[index] += 1
+
+    def result(self, metadata_row_present: bool) -> dict[str, object]:
+        return {
+            "columns": self.columns,
+            "column_profiles": [
+                {
+                    "name": name,
+                    "non_empty_values": filled,
+                    "missing_values": self.rows - filled,
+                }
+                for name, filled in zip(self.columns, self._filled, strict=True)
+            ],
+            "input_rows": self.rows,
+            "wigle_metadata_row_present": metadata_row_present,
+        }
+
+
 def profile_dataset(dataset: Dataset) -> dict[str, object]:
-    column_profiles = []
-    for index, name in enumerate(dataset.columns):
-        non_empty = sum(
-            index < len(row.values)
-            and row.values[index].strip().casefold() not in MISSING_VALUES
-            for row in dataset.rows
-        )
-        column_profiles.append(
-            {
-                "name": name,
-                "non_empty_values": non_empty,
-                "missing_values": len(dataset.rows) - non_empty,
-            }
-        )
-    return {
-        "columns": dataset.columns,
-        "column_profiles": column_profiles,
-        "input_rows": len(dataset.rows),
-        "wigle_metadata_row_present": dataset.metadata_row_present,
-    }
+    profiler = ColumnProfiler(dataset.columns)
+    for row in dataset.rows:
+        profiler.add(row.values)
+    return profiler.result(dataset.metadata_row_present)
 
 
 def find_type_column(columns: list[str]) -> str | None:
@@ -156,37 +171,60 @@ def _row_rejection(
     return None
 
 
-def clean_dataset(dataset: Dataset) -> ValidationResult:
-    identifier_column, coordinate_columns = validate_schema(dataset.columns)
-    type_column = find_type_column(dataset.columns)
-    accepted: list[dict[str, str]] = []
-    rejections: Counter[str] = Counter()
-    seen_rows: set[tuple[str, ...]] = set()
-    malformed_row_count = 0
+def _fingerprint(values: list[str]) -> bytes:
+    """16-byte digest of a row, so duplicate detection does not keep every row in memory."""
+    digest = hashlib.blake2b(digest_size=16)
+    for value in values:
+        encoded = value.encode("utf-8", "surrogatepass")
+        digest.update(len(encoded).to_bytes(4, "little"))
+        digest.update(encoded)
+    return digest.digest()
 
-    for row in dataset.rows:
+
+class RowValidator:
+    """Validates rows one at a time and remembers why rows were excluded."""
+
+    def __init__(self, columns: list[str]) -> None:
+        self.columns = columns
+        self.identifier_column, self.coordinate_columns = validate_schema(columns)
+        self.type_column = find_type_column(columns)
+        self.rejections: Counter[str] = Counter()
+        self.malformed_row_count = 0
+        self._seen: set[bytes] = set()
+
+    def check(self, row: ParsedRow) -> dict[str, str] | None:
+        """The row as a column -> value dict when accepted, otherwise None."""
         reason = _row_rejection(
-            row, dataset.columns, identifier_column, coordinate_columns, type_column
+            row, self.columns, self.identifier_column, self.coordinate_columns, self.type_column
         )
         if reason:
-            rejections[reason] += 1
+            self.rejections[reason] += 1
             if reason == "wrong_column_count":
-                malformed_row_count += 1
-            continue
+                self.malformed_row_count += 1
+            return None
 
-        fingerprint = tuple(row.values)
-        if fingerprint in seen_rows:
-            rejections["duplicate_record"] += 1
-            continue
-        seen_rows.add(fingerprint)
-        accepted.append(dict(zip(dataset.columns, row.values, strict=True)))
+        fingerprint = _fingerprint(row.values)
+        if fingerprint in self._seen:
+            self.rejections["duplicate_record"] += 1
+            return None
+        self._seen.add(fingerprint)
+        return dict(zip(self.columns, row.values, strict=True))
 
-    return ValidationResult(
-        accepted=accepted,
-        rejection_counts=dict(sorted(rejections.items())),
-        duplicate_count=rejections["duplicate_record"],
-        malformed_row_count=malformed_row_count,
-        coordinate_columns=coordinate_columns,
-        identifier_column=identifier_column,
-        type_column=type_column,
-    )
+    def result(self, accepted: list[dict[str, str]]) -> ValidationResult:
+        return ValidationResult(
+            accepted=accepted,
+            rejection_counts=dict(sorted(self.rejections.items())),
+            duplicate_count=self.rejections["duplicate_record"],
+            malformed_row_count=self.malformed_row_count,
+            coordinate_columns=self.coordinate_columns,
+            identifier_column=self.identifier_column,
+            type_column=self.type_column,
+        )
+
+
+def clean_dataset(dataset: Dataset) -> ValidationResult:
+    validator = RowValidator(dataset.columns)
+    accepted = [
+        values for row in dataset.rows if (values := validator.check(row)) is not None
+    ]
+    return validator.result(accepted)

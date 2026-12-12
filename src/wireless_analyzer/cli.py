@@ -58,6 +58,7 @@ def main(argv: list[str] | None = None) -> int:
         f"{report['duplicate_rows']} duplicates."
     )
     print(f"Aggregate report: {args.output / 'report.json'}")
+    print(f"HTML report: {args.output / 'report.html'}")
     print(f"Charts generated: {len(report['charts'])}")
     return 0
 

@@ -15,6 +15,7 @@ The repository ships a synthetic export ([`examples/sample_wigle.csv.gz`](exampl
 $ wireless-analyzer --input examples/sample_wigle.csv.gz --output examples/sample-report
 Analysis complete: 1500 accepted, 7 rejected, 2 duplicates.
 Aggregate report: examples/sample-report/report.json
+HTML report: examples/sample-report/report.html
 Charts generated: 4
 ```
 
@@ -23,6 +24,10 @@ Charts generated: 4
 | ![Wi-Fi security](examples/sample-report/wifi_security.png) | ![Channels](examples/sample-report/channels.png) |
 | **Wi-Fi signal strength** | **Coarse geographic density** |
 | ![Signal strength](examples/sample-report/signal_strength.png) | ![Geographic density](examples/sample-report/geographic_density.png) |
+
+The same results as a single HTML page ([`report.html`](examples/sample-report/report.html), charts embedded, no external requests):
+
+![HTML report](docs/html-report.png)
 
 Excerpt of [`report.json`](examples/sample-report/report.json):
 
@@ -68,11 +73,12 @@ Excerpt of [`report.json`](examples/sample-report/report.json):
 - Counts **unique networks** per record type (Wi-Fi, BLE, Bluetooth, LTE, GSM) and the average number of observations per network.
 - Groups Wi-Fi networks by **security** (Open, WEP, WPA, WPA2, WPA2/WPA3, WPA3, Enterprise) from WiGLE capability strings such as `[WPA2-PSK-CCMP][ESS]`, and by **band** (2.4, 5 and 6 GHz) from the frequency.
 - Profiles every column (filled and missing values) and summarises numeric fields (count, min, max, mean, median).
-- Draws up to four charts: Wi-Fi security, Wi-Fi channels by band, Wi-Fi signal strength and a coarse geographic heatmap.
+- Streams the file in one pass, so memory depends on the number of networks rather than the file size (1,000,007 rows: about 290 MB peak, down from 1.4 GB in 0.1).
+- Writes `report.json`, a self-contained `report.html`, and up to four charts: Wi-Fi security, Wi-Fi channels by band, Wi-Fi signal strength and a coarse geographic heatmap.
 
 ## Install
 
-Requires Python 3.10 or newer.
+Requires Python 3.10 or newer. Either install the wheel from the [latest release](https://github.com/Afonso-git/WirelessDatasetAnalyzer/releases/latest) (`python -m pip install wireless_dataset_analyzer-*.whl`) or work from a clone:
 
 ```bash
 python -m venv .venv
@@ -94,6 +100,7 @@ python -m wireless_analyzer --input path/to/export.csv.gz
 
 | File | Contents |
 |---|---|
+| `report.html` | The same report as one web page, charts embedded |
 | `report.json` | Row counts, rejection reasons, column completeness, numeric summaries, record types, unique networks, Wi-Fi security and bands, list of charts |
 | `wifi_security.png` | Unique Wi-Fi networks per security category |
 | `channels.png` | Wi-Fi observations per channel, coloured by band |
@@ -130,6 +137,8 @@ mypy                               # strict type check
 coverage run -m unittest discover -s tests && coverage report
 ```
 
+Releases: bump the version in `pyproject.toml` and `__init__.py`, update [CHANGELOG.md](CHANGELOG.md), then run **Actions > Release > Run workflow** (or push a `v*` tag). It tests, builds the sdist and wheel and attaches them to a GitHub release.
+
 GitHub Actions runs lint, `mypy --strict`, and the tests with coverage (minimum 90%) on Python 3.10 and 3.14, and runs the analyzer on the example file.
 
 ### Project structure
@@ -139,7 +148,8 @@ src/wireless_analyzer/
   ingest.py       CSV/gzip parsing, delimiter and metadata detection
   validation.py   schema checks, row validation, deduplication, profiling
   wifi.py         MAC format, security categories, frequency bands
-  reports.py      report.json and charts
+  reports.py      streaming aggregation, report.json and charts
+  html_report.py  self-contained report.html
   pipeline.py     ingest -> validate -> report
   cli.py          command-line interface
 examples/         synthetic export, its generator and its report
@@ -148,7 +158,7 @@ tests/            unittest suite with synthetic data
 
 ## Limitations
 
-The whole file is kept in memory, which suits exports of up to a few hundred thousand rows. The analyzer does not geocode, publish or store data in a database.
+Rows are streamed, but one 16-byte digest per accepted row is kept for duplicate detection and numeric columns are kept as floats for the medians, so very large exports (tens of millions of rows) still need a few GB. The analyzer does not geocode, publish or store data in a database.
 Unique networks are counted by BSSID; when one network appears with different settings, its last observation decides its security and band. Exports without a `Type` column are treated as Wi-Fi only, as in older WiGLE versions.
 
 ## License
