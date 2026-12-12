@@ -99,7 +99,7 @@ def _row_rejection(
     if len(row.values) != len(columns):
         return "wrong_column_count"
 
-    values = dict(zip(columns, row.values))
+    values = dict(zip(columns, row.values, strict=True))
     if values[identifier_column].strip().casefold() in MISSING_VALUES:
         return "missing_network_identifier"
 
@@ -162,7 +162,7 @@ def clean_dataset(dataset: Dataset) -> ValidationResult:
             rejections["duplicate_record"] += 1
             continue
         seen_rows.add(fingerprint)
-        accepted.append(dict(zip(dataset.columns, row.values)))
+        accepted.append(dict(zip(dataset.columns, row.values, strict=True)))
 
     return ValidationResult(
         accepted=accepted,

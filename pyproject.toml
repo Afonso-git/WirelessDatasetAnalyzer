@@ -18,3 +18,33 @@ wireless-analyzer = "wireless_analyzer.cli:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+
+[project.optional-dependencies]
+dev = [
+    "coverage>=7.6",
+    "mypy>=1.13",
+    "ruff>=0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["matplotlib", "matplotlib.*"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+source = ["wireless_analyzer"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true

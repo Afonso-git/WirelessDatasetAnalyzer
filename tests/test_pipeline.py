@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from wireless_analyzer import reports
 from wireless_analyzer.ingest import Dataset, DatasetError, ParsedRow, parse_csv
 from wireless_analyzer.pipeline import run_pipeline
-from wireless_analyzer import reports
 from wireless_analyzer.validation import SchemaError, clean_dataset
 
 COLUMNS = [
@@ -379,7 +379,7 @@ class OutputTests(unittest.TestCase):
             ]
             row_without_coordinates = [
                 value
-                for column, value in zip(COLUMNS, VALID_ROW)
+                for column, value in zip(COLUMNS, VALID_ROW, strict=True)
                 if column in columns_without_coordinates
             ]
             with input_path.open("w", newline="", encoding="utf-8") as stream:

@@ -1,0 +1,147 @@
+{
+  "accepted_rows": 1500,
+  "charts": [
+    "signal_strength.png",
+    "authentication_modes.png",
+    "channels.png",
+    "geographic_density.png"
+  ],
+  "column_profiles": [
+    {
+      "missing_values": 1,
+      "name": "MAC",
+      "non_empty_values": 1505
+    },
+    {
+      "missing_values": 97,
+      "name": "SSID",
+      "non_empty_values": 1409
+    },
+    {
+      "missing_values": 0,
+      "name": "AuthMode",
+      "non_empty_values": 1506
+    },
+    {
+      "missing_values": 0,
+      "name": "FirstSeen",
+      "non_empty_values": 1506
+    },
+    {
+      "missing_values": 0,
+      "name": "Channel",
+      "non_empty_values": 1506
+    },
+    {
+      "missing_values": 211,
+      "name": "Frequency",
+      "non_empty_values": 1295
+    },
+    {
+      "missing_values": 1,
+      "name": "RSSI",
+      "non_empty_values": 1505
+    },
+    {
+      "missing_values": 1,
+      "name": "CurrentLatitude",
+      "non_empty_values": 1505
+    },
+    {
+      "missing_values": 1,
+      "name": "CurrentLongitude",
+      "non_empty_values": 1505
+    },
+    {
+      "missing_values": 1,
+      "name": "AltitudeMeters",
+      "non_empty_values": 1505
+    },
+    {
+      "missing_values": 1,
+      "name": "AccuracyMeters",
+      "non_empty_values": 1505
+    },
+    {
+      "missing_values": 1506,
+      "name": "RCOIs",
+      "non_empty_values": 0
+    },
+    {
+      "missing_values": 1506,
+      "name": "MfgrId",
+      "non_empty_values": 0
+    },
+    {
+      "missing_values": 1,
+      "name": "Type",
+      "non_empty_values": 1505
+    }
+  ],
+  "columns": [
+    "MAC",
+    "SSID",
+    "AuthMode",
+    "FirstSeen",
+    "Channel",
+    "Frequency",
+    "RSSI",
+    "CurrentLatitude",
+    "CurrentLongitude",
+    "AltitudeMeters",
+    "AccuracyMeters",
+    "RCOIs",
+    "MfgrId",
+    "Type"
+  ],
+  "duplicate_rows": 2,
+  "input_rows": 1506,
+  "malformed_rows": 1,
+  "numeric_summaries": {
+    "AccuracyMeters": {
+      "count": 1500,
+      "max": 25.0,
+      "mean": 13.769333333333334,
+      "median": 13.7,
+      "min": 3.0
+    },
+    "AltitudeMeters": {
+      "count": 1500,
+      "max": 110.0,
+      "mean": 65.58533333333334,
+      "median": 67.0,
+      "min": 20.0
+    },
+    "Channel": {
+      "count": 1500,
+      "max": 6300.0,
+      "mean": 145.01066666666668,
+      "median": 11.0,
+      "min": 0.0
+    },
+    "Frequency": {
+      "count": 1291,
+      "max": 6295.0,
+      "mean": 3815.668474051123,
+      "median": 2472.0,
+      "min": 2412.0
+    },
+    "RSSI": {
+      "count": 1500,
+      "max": -30.0,
+      "mean": -70.93666666666667,
+      "median": -71.0,
+      "min": -95.0
+    }
+  },
+  "rejected_rows": 6,
+  "rejection_counts": {
+    "duplicate_record": 2,
+    "invalid_coordinate": 1,
+    "invalid_numeric_value": 1,
+    "missing_network_identifier": 1,
+    "wrong_column_count": 1
+  },
+  "valid_coordinate_rows": 1500,
+  "wigle_metadata_row_present": true
+}
