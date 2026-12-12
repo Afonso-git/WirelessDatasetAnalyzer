@@ -7,10 +7,12 @@ from collections import Counter
 from dataclasses import dataclass
 
 from wireless_analyzer.ingest import Dataset, ParsedRow
+from wireless_analyzer.wifi import is_valid_mac, is_wifi
 
 IDENTIFIER_COLUMNS = {"mac", "bssid"}
 LATITUDE_COLUMNS = {"currentlatitude", "latitude", "lat"}
 LONGITUDE_COLUMNS = {"currentlongitude", "longitude", "lon", "lng"}
+TYPE_COLUMNS = {"type"}
 NUMERIC_COLUMNS = {
     "channel",
     "frequency",
@@ -34,6 +36,8 @@ class ValidationResult:
     duplicate_count: int
     malformed_row_count: int
     coordinate_columns: tuple[str, str] | None
+    identifier_column: str = "MAC"
+    type_column: str | None = None
 
 
 def normalized_name(name: str) -> str:
@@ -90,18 +94,30 @@ def profile_dataset(dataset: Dataset) -> dict[str, object]:
     }
 
 
+def find_type_column(columns: list[str]) -> str | None:
+    """The WiGLE ``Type`` column (WIFI, BT, BLE, GSM, LTE, ...), when the export has one."""
+    return _find_column(columns, TYPE_COLUMNS)
+
+
 def _row_rejection(
     row: ParsedRow,
     columns: list[str],
     identifier_column: str,
     coordinate_columns: tuple[str, str] | None,
+    type_column: str | None = None,
 ) -> str | None:
     if len(row.values) != len(columns):
         return "wrong_column_count"
 
     values = dict(zip(columns, row.values, strict=True))
-    if values[identifier_column].strip().casefold() in MISSING_VALUES:
+    identifier = values[identifier_column].strip()
+    if identifier.casefold() in MISSING_VALUES:
         return "missing_network_identifier"
+    # Cell towers and some Bluetooth exports use other identifier formats; only Wi-Fi BSSIDs
+    # must be MAC addresses.
+    type_value = values[type_column] if type_column else None
+    if is_wifi(type_value, type_column is not None) and not is_valid_mac(identifier):
+        return "invalid_mac_address"
 
     for column in columns:
         if normalized_name(column) not in NUMERIC_COLUMNS:
@@ -142,6 +158,7 @@ def _row_rejection(
 
 def clean_dataset(dataset: Dataset) -> ValidationResult:
     identifier_column, coordinate_columns = validate_schema(dataset.columns)
+    type_column = find_type_column(dataset.columns)
     accepted: list[dict[str, str]] = []
     rejections: Counter[str] = Counter()
     seen_rows: set[tuple[str, ...]] = set()
@@ -149,7 +166,7 @@ def clean_dataset(dataset: Dataset) -> ValidationResult:
 
     for row in dataset.rows:
         reason = _row_rejection(
-            row, dataset.columns, identifier_column, coordinate_columns
+            row, dataset.columns, identifier_column, coordinate_columns, type_column
         )
         if reason:
             rejections[reason] += 1
@@ -170,4 +187,6 @@ def clean_dataset(dataset: Dataset) -> ValidationResult:
         duplicate_count=rejections["duplicate_record"],
         malformed_row_count=malformed_row_count,
         coordinate_columns=coordinate_columns,
+        identifier_column=identifier_column,
+        type_column=type_column,
     )

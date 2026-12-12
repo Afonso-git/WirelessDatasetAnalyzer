@@ -102,6 +102,8 @@ def generate(rows_target: int = 1500) -> list[list[str]]:
     rows.append([*rows[40][:7], "123.0", "-9.1", *rows[40][9:]])  # latitude out of range
     rows.append([*rows[50][:6], "strong", *rows[50][7:]])  # RSSI not numeric
     rows.append(rows[60][:5])  # wrong column count
+    wifi_row = next(row for row in rows if row[-1] == "WIFI")
+    rows.append(["not-a-mac", *wifi_row[1:]])  # Wi-Fi row with a malformed BSSID
     return rows
 
 

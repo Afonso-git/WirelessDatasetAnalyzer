@@ -246,8 +246,8 @@ class OutputTests(unittest.TestCase):
         dataset = Dataset(
             columns=["MAC", "Channel"],
             rows=[
-                ParsedRow(record_number=1, values=["first", "10"]),
-                ParsedRow(record_number=2, values=["second", "2"]),
+                ParsedRow(record_number=1, values=["02:00:00:00:00:01", "10"]),
+                ParsedRow(record_number=2, values=["02:00:00:00:00:02", "2"]),
             ],
             metadata_row_present=False,
         )
@@ -277,8 +277,8 @@ class OutputTests(unittest.TestCase):
         dataset = Dataset(
             columns=["MAC", "CurrentLatitude", "CurrentLongitude"],
             rows=[
-                ParsedRow(1, ["synthetic-a", "-90", "-180"]),
-                ParsedRow(2, ["synthetic-b", "90", "180"]),
+                ParsedRow(1, ["02:00:00:00:00:0a", "-90", "-180"]),
+                ParsedRow(2, ["02:00:00:00:00:0b", "90", "180"]),
             ],
             metadata_row_present=False,
         )
@@ -339,7 +339,7 @@ class OutputTests(unittest.TestCase):
             self.assertNotIn("CurrentLongitude", parsed["numeric_summaries"])
             self.assertIn("geographic_density.png", parsed["charts"])
             self.assertTrue((output_dir / "signal_strength.png").is_file())
-            self.assertTrue((output_dir / "authentication_modes.png").is_file())
+            self.assertTrue((output_dir / "wifi_security.png").is_file())
             self.assertTrue((output_dir / "channels.png").is_file())
             self.assertTrue((output_dir / "geographic_density.png").is_file())
             self.assertNotIn(VALID_ROW[0], report_text)
